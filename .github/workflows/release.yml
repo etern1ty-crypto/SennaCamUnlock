@@ -1,0 +1,40 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build module zip
+        run: |
+          set -e
+          VER=$(grep '^version=' module/module.prop | head -1 | cut -d= -f2)
+          ZIP="SennaCamUnlock-${VER}.zip"
+          cd module
+          zip -r "../${ZIP}" .
+          cd ..
+          ls -la "${ZIP}"
+          echo "ZIP=${ZIP}" >> "$GITHUB_ENV"
+
+      - name: Upload to release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ env.ZIP }}
+          generate_release_notes: true
+
+      - name: Upload as artifact (manual runs)
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.ZIP }}
+          path: ${{ env.ZIP }}

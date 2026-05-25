@@ -1,0 +1,65 @@
+#!/sbin/sh
+##############################################################################
+# Standard Magisk / KSU module installer wrapper.
+# Adapted from the Magisk module template.
+##############################################################################
+
+umask 022
+
+OUTFD=$2
+ZIPFILE=$3
+
+# Print to recovery
+ui_print() { echo -e "ui_print $1\nui_print" >> /proc/self/fd/$OUTFD; }
+
+require_new_magisk() {
+    ui_print "*******************************"
+    ui_print " Please install Magisk v20.4+ "
+    ui_print " or KernelSU 0.6+ (SukiSU OK) "
+    ui_print "*******************************"
+    exit 1
+}
+
+##############
+# Environment
+##############
+[ ! -d /data/adb/magisk ] && [ ! -d /data/adb/ksu ] && require_new_magisk
+
+INSTALLER=$(mktemp -d /data/adb/SennaCamUnlock.XXXXXX)
+unzip -o "$ZIPFILE" -d "$INSTALLER" >&2
+
+if [ -f /data/adb/magisk/util_functions.sh ]; then
+    . /data/adb/magisk/util_functions.sh
+elif [ -f /data/adb/ksu/util_functions.sh ]; then
+    . /data/adb/ksu/util_functions.sh
+fi
+
+[ "$MAGISK_VER_CODE" ] && [ "$MAGISK_VER_CODE" -lt 20400 ] && require_new_magisk
+
+install_module() {
+    NVBASE=/data/adb
+    MODID=$(grep_prop id "$INSTALLER/module.prop")
+    MODPATH="$NVBASE/modules_update/$MODID"
+    mkdir -p "$MODPATH"
+
+    ui_print "- Extracting module files"
+    cp -af "$INSTALLER/." "$MODPATH/"
+
+    # Run customize.sh
+    if [ -f "$MODPATH/customize.sh" ]; then
+        ui_print "- Running customize.sh"
+        . "$MODPATH/customize.sh"
+    fi
+
+    # Set permissions
+    set_perm_recursive "$MODPATH" 0 0 0755 0644
+    [ -f "$MODPATH/customize.sh"     ] && set_perm "$MODPATH/customize.sh"     0 0 0755
+    [ -f "$MODPATH/service.sh"       ] && set_perm "$MODPATH/service.sh"       0 0 0755
+    [ -f "$MODPATH/post-fs-data.sh"  ] && set_perm "$MODPATH/post-fs-data.sh"  0 0 0755
+
+    ui_print "- Module staged at $MODPATH"
+}
+
+install_module
+rm -rf "$INSTALLER"
+exit 0

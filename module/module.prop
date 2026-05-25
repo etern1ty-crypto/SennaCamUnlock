@@ -1,0 +1,7 @@
+id=senna_cam_unlock
+name=SennaCamUnlock
+version=v0.1.0
+versionCode=1
+author=etern1ty-crypto
+description=Whitelist third-party camera apps (e.g. TaroGram) in the OPLUS/Qualcomm camera HAL for Realme GT Neo 5 (RMX3706) and senna/taro-family devices (22623/22624/22625). Unlocks ultrawide, telephoto, front-aux and high-res back cameras for apps that the stock HAL silently downgrades to the main sensor. KSU / SukiSU / Magisk compatible.
+updateJson=https://raw.githubusercontent.com/etern1ty-crypto/SennaCamUnlock/main/update.json
